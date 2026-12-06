@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtuálne prostredia
+.venv/
+venv/
+env/
+ENV/
+
+# PyCharm (lokálne nastavenia editora)
+.idea/
+
+# PyInstaller (vygenerované .exe a pomocné súbory)
+build/
+dist/
+*.spec
+*.exe
+
+.env
