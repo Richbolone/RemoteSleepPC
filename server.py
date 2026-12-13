@@ -1,14 +1,17 @@
 import os
 from flask import Flask, render_template_string, request
+from pycaw.pycaw import AudioUtilities
 
 # Inicializacia servera
 app = Flask(__name__)
 
+# Nastavenie kodu
+TAJNY_PIN = "00000"
 
-#Nastavenie kodu
-TAJNY_PIN = "0000"
+device = AudioUtilities.GetSpeakers()
 
-#2. Vzhlad aplikacie pre mobil (HTML + CSS + JAVASCRIPT)
+
+# 2. Vzhlad aplikacie pre mobil (HTML + CSS + JAVASCRIPT)
 HTML_STRANKA = """
 <!DOCTYPE html>
 <html lang="sk">
@@ -45,7 +48,12 @@ HTML_STRANKA = """
     <button class="sleep" onclick="posliPrikaz('/sleep')">💤 Uspať PC</button>
     <button class="shutdown" onclick="posliPrikaz('/shutdown')">🛑 Vypnúť PC</button>
     <p id="status"></p>
-
+    
+    <h3>🔊 Hlasitosť: <span id="vol-hodnota">50</span>%</h3>
+	<input type="range" id="volume" min="0" max="100" value="50" 
+       oninput="document.getElementById('vol-hodnota').innerText = this.value"
+       onchange="posliPrikaz('/volume?level=' + this.value)">
+       
     <script>
         function posliPrikaz(cesta) {
             const zadanyPin = document.getElementById('pin').value;
@@ -67,9 +75,11 @@ HTML_STRANKA = """
 </html>
 """
 
+
 @app.route('/')
 def domov():
     return render_template_string(HTML_STRANKA)
+
 
 # Cesta mobil vola  na konkretnu adresu
 @app.route('/sleep', methods=['POST'])
@@ -78,9 +88,10 @@ def uspat():
     if not data or data.get('pin') != TAJNY_PIN:
         return "Nespravny PIN!"
 
-    #Prikaz pre WIndows na okamzite uspanie
+    # Prikaz pre WIndows na okamzite uspanie
     os.system("rundll32.exe powrprof.dll,SetSuspendState 0,1,0")
     return "ZZZ PC sa uspava..."
+
 
 @app.route('/shutdown', methods=['POST'])
 def vypnut():
@@ -88,12 +99,20 @@ def vypnut():
     if not data or data.get('pin') != TAJNY_PIN:
         return "Nespravny PIN!"
 
-    #prikaz pre windows na vypnutie
+    # prikaz pre windows na vypnutie
     os.system("shutdown /s /t 3")
     return "PC sa vypne o 3 sekundy..."
 
+@app.route('/volume' , methods=['POST'])
+def hlasitost():
+    uroven = int(request.args.get('level'))
+    device.volume_percent = uroven
+
+    return f"Hlasitost nastavena na {uroven} %"
+
+
 # Spustenie servera
 if __name__ == '__main__':
-    #host='0.0.0.0' znamena pocuvaj na vsetkych sietovych kartach a teda aj na wifi
-    #port=5000 je cislo portu cez ktore bude mobil komunikovat
+    # host='0.0.0.0' znamena pocuvaj na vsetkych sietovych kartach a teda aj na wifi
+    # port=5000 je cislo portu cez ktore bude mobil komunikovat
     app.run(host='0.0.0.0', port=5000)
